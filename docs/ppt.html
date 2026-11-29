@@ -623,31 +623,12 @@
       <section class="slide">
         <p class="eyebrow">CORE</p>
         <h2>轉換核心：兩段式轉換</h2>
-        <div class="flow" style="margin-bottom: 28px;">
+        <div class="flow" style="position: absolute; left: 80px; right: 80px; top: 50%; transform: translateY(-50%);">
           <div class="step"><b>輸入文字</b><span>这颗梨子干你什么事</span></div>
           <div class="join">→</div>
           <div class="step hl-cn"><b>① opencc 字典</b><span>這顆梨子<span class="bad" style="display:inline">幹</span>你什麼事</span></div>
           <div class="join">→</div>
           <div class="step hl-tw"><b>② 修正規則</b><span>這顆梨子<span class="ok" style="display:inline">干</span>你什麼事</span></div>
-        </div>
-        <div class="grid g2 fill">
-<pre><span class="c">// converterService.js：方向的唯一來源</span>
-<span class="k">const</span> DIRECTIONS = {
-  <span class="s">'cn-to-tw'</span>: { from: <span class="s">'cn'</span>,  to: <span class="s">'twp'</span> },
-  <span class="s">'tw-to-cn'</span>: { from: <span class="s">'twp'</span>, to: <span class="s">'cn'</span> },
-};
-
-<span class="c">// 啟動時建立轉換器並快取起來</span>
-converters[key] = (text) =&gt;
-  <span class="n">fixRules</span>(<span class="n">baseConverter</span>(text));</pre>
-          <div class="card">
-            <h3>設計重點</h3>
-            <ul class="points">
-              <li>建立轉換器成本較高，所以<b>啟動時先建好</b>並重複使用</li>
-              <li>在 <code>DIRECTIONS</code> 新增一個方向，驗證和 <code>/directions</code> 會<b>自動跟著更新</b></li>
-              <li>修正規則<b>越長的優先</b>，所以可以用左右相同的規則保護正確用法，例如「预设立场」</li>
-            </ul>
-          </div>
         </div>
       </section>
 
