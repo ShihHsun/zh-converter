@@ -266,10 +266,14 @@
     }
 
     /* ===== 編碼判斷 ===== */
-    .decision { display: flex; flex-direction: column; gap: 12px; }
+    /* width: max-content：每列的白色區塊都撐到最長那列的寬度；margin: auto：在剩餘空間置中 */
+    .decision { display: flex; flex-direction: column; gap: 24px; width: max-content; margin: auto; }
     .decision .row { display: flex; align-items: center; gap: 14px; }
     .decision .q {
       flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 32px;
       background: var(--card);
       border: 1px solid var(--card-border);
       border-radius: 14px;
@@ -287,7 +291,9 @@
       font-weight: 900;
       flex: none;
     }
-    .decision .res { font-size: 16px; font-weight: 700; color: var(--tw); min-width: 150px; }
+    .decision .q > span { flex: 1; }
+    /* 固定寬度，讓每列的箭頭對齊 */
+    .decision .res { font-size: 16px; font-weight: 700; color: var(--tw); width: 110px; flex: none; }
 
     /* ===== Git 分支 ===== */
     .branches { display: flex; flex-direction: column; gap: 16px; }
@@ -549,40 +555,20 @@
       <!-- 6. 架構 -->
       <section class="slide">
         <p class="eyebrow">ARCHITECTURE</p>
-        <h2>一個請求的旅程</h2>
-        <div class="flow">
-          <div class="step"><b>server.js</b><span>只負責 listen</span></div>
+        <h2>按下「開始翻譯」之後，發生了什麼？</h2>
+        <p class="lead">使用者輸入「打印机和鼠标」，選擇「簡 → 繁」，按下「開始翻譯」</p>
+        <div class="flow" style="position: absolute; left: 80px; right: 80px; top: 50%; transform: translateY(-50%);">
+          <div class="step hl-cn"><b>前端 main.js</b><span>送出 <code>POST /api/convert</code><br /><code>text: "打印机和鼠标"</code><br /><code>direction: "cn-to-tw"</code></span></div>
           <div class="join">→</div>
-          <div class="step hl-cn"><b>app.js</b><span>掛上 middleware 與路由</span></div>
+          <div class="step"><b>app.js</b><span>CORS 放行<br />express.json 解析 body</span></div>
           <div class="join">→</div>
-          <div class="step"><b>routes</b><span>/health<br />/api/convert</span></div>
+          <div class="step"><b>validateConvert</b><span>有文字？是字串？<br />不超過 10000 字？<br />方向支援？ ✓</span></div>
           <div class="join">→</div>
-          <div class="step"><b>驗證</b><span>validateConvert<br />uploadFile</span></div>
+          <div class="step"><b>controller</b><span>取出 text、direction<br />交給 service</span></div>
           <div class="join">→</div>
-          <div class="step"><b>controller</b><span>處理請求、組回應</span></div>
+          <div class="step"><b>converterService</b><span>① opencc：印表機和滑鼠<br />② 修正規則：沒有需要修的</span></div>
           <div class="join">→</div>
-          <div class="step hl-tw"><b>service</b><span>converter<br />fileService</span></div>
-        </div>
-
-        <div class="grid g2" style="margin-top: 30px;">
-          <div class="card">
-            <h3>app.js 的 middleware 順序</h3>
-            <div class="mw-row">
-              <span class="mw">CORS</span>
-              <span class="mw">express.json（100kb）</span>
-              <span class="mw">靜態檔 public/</span>
-              <span class="mw">路由</span>
-              <span class="mw">notFound</span>
-              <span class="mw">errorHandler</span>
-            </div>
-          </div>
-          <div class="card">
-            <h3>分層的好處</h3>
-            <ul class="points">
-              <li>設定只在 <code>config/index.js</code> 讀取 <code>process.env</code></li>
-              <li>service 不依賴 Express，可以單獨測試</li>
-            </ul>
-          </div>
+          <div class="step hl-tw"><b>回應</b><span><code>200</code><br /><code>result: "印表機和滑鼠"</code><br />前端顯示結果與字數</span></div>
         </div>
       </section>
 
@@ -590,8 +576,7 @@
       <section class="slide">
         <p class="eyebrow">API</p>
         <h2>API 一覽</h2>
-        <div class="grid g2 fill" style="grid-template-columns: 1.05fr 1fr;">
-          <div class="card" style="padding: 10px 14px;">
+        <div class="card" style="padding: 10px 14px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 860px;">
             <table>
               <thead><tr><th>端點</th><th>用途</th></tr></thead>
               <tbody>
@@ -601,21 +586,7 @@
                 <tr><td><span class="tag t-post">POST</span><code>/api/convert/file</code></td><td>上傳檔案（欄位 <code>file</code>），回傳檔案供下載</td></tr>
               </tbody>
             </table>
-            <p class="muted" style="font-size: 16px; padding: 10px 14px 6px;">檔案 API 會帶上 <code>X-Input-Length</code>／<code>X-Output-Length</code> 標頭，讓前端顯示字數。</p>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 14px;">
-<pre><span class="c">// POST /api/convert</span>
-{ <span class="p">"text"</span>: <span class="s">"打印机和鼠标"</span>,
-  <span class="p">"direction"</span>: <span class="s">"cn-to-tw"</span> }</pre>
-<pre><span class="c">// 200 OK</span>
-{ <span class="p">"status"</span>: <span class="s">"success"</span>,
-  <span class="p">"data"</span>: { <span class="p">"result"</span>: <span class="s">"印表機和滑鼠"</span>, ... } }
-
-<span class="c">// 400：預期中的錯誤</span>
-{ <span class="p">"status"</span>: <span class="s">"failed"</span>,
-  <span class="p">"code"</span>: <span class="s">"FILE_EMPTY"</span>,
-  <span class="p">"message"</span>: <span class="s">"檔案沒有可轉換的文字"</span> }</pre>
-          </div>
+            <!-- <p class="muted" style="font-size: 16px; padding: 10px 14px 6px;">檔案 API 會帶上 <code>X-Input-Length</code>／<code>X-Output-Length</code> 標頭，讓前端顯示字數。</p> -->
         </div>
       </section>
 
@@ -665,22 +636,11 @@
       <section class="slide">
         <p class="eyebrow">FILE ENCODING</p>
         <h2>上傳的檔案是什麼編碼？</h2>
-        <div class="grid g2 fill" style="grid-template-columns: 1.2fr 1fr;">
-          <div class="decision">
-            <div class="row"><div class="num">1</div><div class="q">開頭是 UTF-16 BOM（<code>FF FE</code>／<code>FE FF</code>）嗎？</div><div class="res">→ UTF-16</div></div>
-            <div class="row"><div class="num">2</div><div class="q">能用 UTF-8 嚴格解碼（fatal）嗎？有沒有 BOM 都可以</div><div class="res">→ UTF-8</div></div>
-            <div class="row"><div class="num">3</div><div class="q">位元組範圍評分：Big5 的證據比 GBK 多嗎？</div><div class="res">→ Big5</div></div>
-            <div class="row"><div class="num">4</div><div class="q">以上都不是</div><div class="res">→ GB18030</div></div>
-          </div>
-          <div class="card">
-            <h3>為什麼一定要先判斷 Big5？</h3>
-            <p style="margin-bottom: 14px;">GB18030 幾乎<b>能解碼任何位元組</b>，Big5 檔案用它解碼不會報錯，只會變成亂碼。</p>
-            <ul class="points">
-              <li>Big5 證據：前導位元組 <code>A4–AF</code>，或後導位元組 <code>40–7E</code></li>
-              <li>GBK 證據：前導位元組 <code>C9–F7</code></li>
-              <li>平手時用 GB18030</li>
-            </ul>
-          </div>
+        <div class="decision">
+          <div class="row"><div class="num">1</div><div class="q"><span>開頭是 UTF-16 BOM（<code>FF FE</code>／<code>FE FF</code>）嗎？</span><div class="res">→ UTF-16</div></div></div>
+          <div class="row"><div class="num">2</div><div class="q"><span>能用 UTF-8 嚴格解碼（fatal）嗎？有沒有 BOM 都可以</span><div class="res">→ UTF-8</div></div></div>
+          <div class="row"><div class="num">3</div><div class="q"><span>位元組範圍評分：Big5 的證據比 GBK 多嗎？</span><div class="res">→ Big5</div></div></div>
+          <div class="row"><div class="num">4</div><div class="q"><span>以上都不是</span><div class="res">→ GB18030</div></div></div>
         </div>
       </section>
 
